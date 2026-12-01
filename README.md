@@ -22,7 +22,7 @@ Personal portfolio website for a technology leader working across Digital Engine
 | Testing              | Vitest + React Testing Library (unit/integration), Playwright (E2E) |
 | Code quality         | ESLint 9 (flat config) + Prettier (with Tailwind class sorting)     |
 | Git hooks            | Husky + lint-staged                                                 |
-| CI / Deployment      | GitHub Actions / Vercel                                             |
+| CI / Deployment      | GitHub Actions / Netlify                                            |
 
 ## Prerequisites
 
@@ -194,13 +194,23 @@ Vitest cannot render `async` Server Components; cover those with Playwright.
 2. Commit in small, focused steps. [Conventional Commits](https://www.conventionalcommits.org/) are recommended (`feat:`, `fix:`, `chore:` …).
 3. The **pre-commit hook** runs lint-staged: ESLint `--fix` and Prettier on staged files.
 4. Run `pnpm validate` before pushing.
-5. Open a pull request into `main`. CI must pass before merging; Vercel posts a preview deployment for each PR.
+5. Open a pull request into `main`. CI must pass before merging. Merging deploys to production on Netlify.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes and pull requests to `main`: install (frozen lockfile) → lint → format check → type-check → unit/integration tests → production build → Playwright E2E tests (reusing that build via `PLAYWRIGHT_SKIP_BUILD=1`). It uses a placeholder `NEXT_PUBLIC_SITE_URL` and no secrets. The Playwright HTML report is uploaded as an artifact when the job fails.
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main`: install (frozen lockfile) → lint → format check → type-check → unit/integration tests → production build → Playwright E2E tests (reusing that build via `PLAYWRIGHT_SKIP_BUILD=1`). It uses a placeholder `NEXT_PUBLIC_SITE_URL` and no secrets. The Playwright HTML report is uploaded as an artifact when the job fails. On pushes to `main`, a second `deploy` job then deploys to Netlify.
 
-## Deployment (Vercel)
+## Deployment (Netlify)
+
+Production runs on Netlify (project `remarkable-fox-df7687`, https://remarkable-fox-df7687.netlify.app). `netlify.toml` holds the build settings.
+
+1. The `deploy` job in `ci.yml` runs after all checks pass on `main`. It builds with Netlify's Next.js runtime and publishes with `netlify deploy --build --prod`. The repository is not linked in the Netlify UI, because Netlify only links repositories owned by the connected GitHub account.
+2. The job needs two repository secrets: `NETLIFY_AUTH_TOKEN` (a Netlify personal access token) and `NETLIFY_SITE_ID` (the project ID).
+3. Set site variables in the Netlify project (**Project configuration → Environment variables**). The build picks them up from there. `NEXT_PUBLIC_SITE_URL` is set to the Netlify URL; update it and redeploy after adding a custom domain.
+4. Don't run the deploy from Windows: the Netlify Next.js runtime creates symlinks while building, which Windows blocks unless Developer Mode is enabled.
+5. Before enabling contact email on Netlify, adapt `src/lib/security/request.ts`. It only trusts proxy IP headers and preview origins on Vercel.
+
+## Deployment (Vercel, alternative)
 
 1. Import the GitHub repository in Vercel. The framework (Next.js) and pnpm (from `packageManager`) are detected automatically.
 2. In **Settings → General**, set the Node.js version to **24.x**.
