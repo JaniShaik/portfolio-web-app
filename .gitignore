@@ -51,3 +51,6 @@ next-env.d.ts
 
 # local AI assistant settings (machine-specific permissions)
 .claude/settings.local.json
+
+# Local Netlify folder
+.netlify
