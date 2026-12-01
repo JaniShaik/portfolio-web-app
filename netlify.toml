@@ -1,0 +1,9 @@
+# Netlify deployment. Next.js is detected automatically and served through
+# Netlify's Next.js runtime (SSR, route handlers and caching run as functions).
+[build]
+  command = "pnpm build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
